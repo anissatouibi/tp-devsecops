@@ -27,7 +27,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # 3. Installer Java 17 (même version que le pom.xml et le Dockerfile)
+      # 3. Upload the Gitleaks report (même si le scan échoue)
+      - name: Upload Gitleaks report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-report
+          path: results.sarif
+
+      # 4. Installer Java 17 (même version que le pom.xml et le Dockerfile)
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
@@ -35,33 +43,33 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      # 4. Compiler le code Java
+      # 5. Compiler le code Java
       - name: Compile Java
         run: mvn -B compile
 
-      # 5. Construire le .jar
+      # 6. Construire le .jar
       - name: Build Java project with Maven
         run: mvn -B clean package
 
-      # 6. Se connecter à Docker Hub avec le token (jamais le mot de passe)
+      # 7. Se connecter à Docker Hub avec le token (jamais le mot de passe)
       - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # 7. Construire l'image Docker
+      # 8. Construire l'image Docker
       - name: Build Docker image
         run: docker build -t $DOCKER_IMAGE_NAME .
 
-      # 8. Tester l'image : lancer le conteneur et attendre qu'il réponde
+      # 9. Tester l'image : lancer le conteneur et attendre qu'il réponde
       - name: Test Docker image locally
         run: |
           docker run -d -p 8080:8080 --name democyber-test $DOCKER_IMAGE_NAME
           curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8080
           docker stop democyber-test
 
-      # 9. Publier l'image sur Docker Hub (uniquement sur un push, pas sur une PR)
+      # 10. Publier l'image sur Docker Hub (uniquement sur un push, pas sur une PR)
       - name: Push Docker image to Docker Hub
         if: github.event_name == 'push'
         run: docker push $DOCKER_IMAGE_NAME
