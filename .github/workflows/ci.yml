@@ -46,11 +46,11 @@ jobs:
       - name: Build Docker image
         run: docker build -t $DOCKER_IMAGE_NAME .
 
-      # 7. Tester l'image : lancer le conteneur et vérifier qu'il répond
+      # 7. Tester l'image : lancer le conteneur et attendre qu'il réponde
       - name: Test Docker image locally
         run: |
           docker run -d -p 8080:8080 --name democyber-test $DOCKER_IMAGE_NAME
-          curl --fail --retry 10 --retry-delay 3 --retry-connrefused http://localhost:8080
+          curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8080
           docker stop democyber-test
 
       # 8. Publier l'image sur Docker Hub (uniquement sur un push, pas sur une PR)
